@@ -1,5 +1,5 @@
 // In Orchard, run: community.hello farm/apple
-// For another host, use gameapi <path> first and adapt the member names.
+// Adapt the path and member names to the target host's public schema.
 #include <xmoonb/game.hpp>
 
 class LiveExample final : public xmoonb::Mod {

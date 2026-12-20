@@ -1,11 +1,11 @@
 # XMoonB 3.0 Preview · NeoX 启动包
 
-适用于允许本地原生模组的 Windows x64 NeoX 宿主。运行包内置 XMoonB 运行库和六个工具插件。游戏使用自己的解释器，纯原生模式无需 Python。无需安装 Visual Studio。
+适用于允许本地原生模组的 Windows x64 NeoX 宿主。运行包内置 XMoonB 运行库，默认不安装任何模组。游戏使用自己的解释器，纯原生模式无需 Python。无需安装 Visual Studio。
 
 ## 安装和验证
 
 1. 关闭游戏。在能够加载本地 `version.dll` 的游戏主程序目录解压运行包。保留目录层级。如果已有同名 DLL，先确认其用途并备份，避免覆盖其他加载器或游戏文件。不要修改 Windows 系统目录。
-2. 把可信的 XMoonB x64 模组放入 `XMoonB\plugin` 直属目录。启动游戏，检查 `XMoonB\LogOutput.log`。日志每次启动重写。只有六个内置工具时应看到 `[boot] ready 6/6`。状态为 `active` 的插件已进入运行阶段。
+2. 把可信的 XMoonB x64 模组放入 `XMoonB\plugin` 直属目录。启动游戏，检查 `XMoonB\LogOutput.log`。日志每次启动重写。空目录时应看到 `[boot] ready 0/0`。状态为 `active` 的插件已进入运行阶段。
 3. 可选的 `neox.hello.xmb.dll.zip` 解压到 `XMoonB` 内。检查日志里是否有 `[neox.hello] ready:` 和 `[neox.hello] first update`。后者说明宿主已实际调度模组。验证后可移走此插件。
 4. 关闭游戏后编辑 `XMoonB\config\disabled.txt`，每行填写一个要停用的插件 ID。设置 `loader.ini` 的 `Enabled=0` 可关闭全部模组。完全卸载时只移走本包的 `version.dll` 和 `XMoonB` 目录，保留需要的配置备份。
 
@@ -16,7 +16,7 @@ XMoonB/
     loader.ini
     README.md
     plugin/
-        tools.explorer.xmb.dll
+        neox.hello.xmb.dll  可选示例
         ...
     config/             首次启动生成
     LogOutput.log       启动日志
@@ -51,11 +51,11 @@ SettleMs=2000
 
 ## DLL 模组和宿主接口
 
-- 推荐文件名为 `<id>.xmb.dll`。保留旧版 `<id>.nxmod.dll`。普通 `<id>.dll` 需在 `config/plain-dll.txt` 中按行列出 ID，避免把依赖库当作模组运行。例如 `studio.move.dll` 对应一行 `studio.move`。同一 ID 只保留一份。
+- 推荐文件名为 `<id>.xmb.dll`。保留旧版 `<id>.nxmod.dll`。带匹配的 `XMOONB_ABI2` 资源标记的 DLL 可直接加载。无标记的普通 `<id>.dll` 需在 `config/plain-dll.txt` 中按行列出 ID，避免把依赖库当作模组运行。例如 `studio.move.dll` 对应一行 `studio.move`。同一 ID 只保留一份。
 - 三种后缀均需 x64 原生 ABI 2、导出 `nxe_query_v2`、声明匹配的 ID。BepInEx 的 .NET/C# 插件需要移植。原生模组与游戏同权限，崩溃或内存错误仍可能影响整个进程。
 - 生命周期包括 `onLoad`、`onReady`、`host.started`（值为 `neox`）、`neox.ready`（引擎名）、`onUpdate` 和正常请求停止时的逆序 `onUnload`。更新使用真实经过的秒数，与渲染帧没有固定对应关系。
 - 可用 `xmoonb::Game(c).find("neox")` 读取 `engine`（字符串）、`pythonReady`、`pythonThread`（布尔值）和 `threadId`（int64）。这些值反映启动时的状态。原生工作线程不能直接调用限定主线程的游戏 API。解释器主线程与渲染线程也可能不同。角色、场景等对象需要各游戏的公开接口和适配，包内没有通用角色绑定。
-- 主程序可通过本地 `version.dll` 的 C 导出调用 `int XMoonB_Status(void)`，返回 0 等待、1 运行、2 停止或跳过、-1 错误。`int XMoonB_PostCommand(const char*)` 接受一条最多 4095 字节的 UTF-8 命令，返回 1 表示入队，返回 0 表示忙或未运行。可提交 `plugins`、`inspect neox` 等，输出写日志。每次只保留一条待执行命令。
+- 主程序可通过本地 `version.dll` 的 C 导出调用 `int XMoonB_Status(void)`，返回 0 等待、1 运行、2 停止或跳过、-1 错误。`int XMoonB_PostCommand(const char*)` 接受一条最多 4095 字节的 UTF-8 命令，返回 1 表示入队，返回 0 表示忙或未运行。可提交 `help` 及已安装模组注册的命令，输出写日志。每次只保留一条待执行命令。
 - 宿主退出前可调用 `void XMoonB_RequestStop(void)`，继续驱动 Python 主循环直到状态 2，再释放引擎。不要在回调中同步等待退出。强制结束进程、直接终止解释器或无法恢复调度时，无法保证执行卸载回调。框架不会在 DllMain 内调用模组清理代码。
 
 ## 诊断

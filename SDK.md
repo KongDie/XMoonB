@@ -2,7 +2,7 @@
 
 ## 使用独立 SDK
 
-独立 SDK 包含 `sdk/`、`template/`、`samples/`、构建脚本、示例 API 和开发文档。它不包含运行库或启动器。完整工程中的 `mods/tools.*.cpp` 在独立 SDK 的 `samples/tools/` 下，便于参考。Windows 使用 x64 w64devkit 或 MSVC 加 Windows SDK，另需 Python 3.9+。在 SDK 根目录执行。
+独立 SDK 包含 `sdk/`、`template/`、`samples/`、构建脚本、示例 API 和开发文档。它不包含运行库或启动器。普通模组和可选工具都通过同一套接口接入。Windows 使用 x64 w64devkit 或 MSVC 加 Windows SDK，另需 Python 3.9+。在 SDK 根目录执行。
 
 ```bat
 build.cmd new studio.move --game
@@ -25,7 +25,7 @@ build.cmd pack studio.move
 
 `build.cmd neox` 使用同一运行库源码生成自包含的 `version.dll`。模组仍通过 `XMOONB_MOD` 注册，参见 `samples/neox.hello.cpp`。只有已绑定的对象可用。内置 `neox` 节点公开引擎名、Python 就绪状态、是否在解释器线程执行和回调线程 ID。所有回调保持在同一线程上。原生回退模式使用独立线程，只能执行线程安全的操作。需要解释器主线程时设置 `Python=required`。场景示例中的路径不会自动出现在游戏内。
 
-Windows 额外允许通过 `config/plain-dll.txt` 逐行指定普通 DLL 的 ID。未登记的普通 DLL 不会作为模组扫描。三种文件名共享 ABI、禁用列表和重复检查。详细配置及 C 导出请见 [NeoX 使用说明](neox/README.md)。
+Windows 版从 Preview 2 起支持自声明的单 DLL 模组。用资源编译器将 `XMOONB_ABI2 RCDATA { "studio.move" }` 编入 `Studio.Move.dll`。资源是小写 ASCII ID 原始字节，末尾不加 NUL。文件主名按 ASCII 小写匹配，描述符 ID 必须完全一致。加载器先按数据映像读取资源，禁用和重名检查通过后才正常载入 DLL。亦可通过 `config/plain-dll.txt` 逐行指定普通 DLL 的 ID。既没有资源标记又未登记的普通 DLL 不会作为模组执行。三种文件名共享 ABI、禁用列表和重复检查。详细配置及 C 导出请见 [NeoX 使用说明](neox/README.md)。
 
 ## 模组操作对象
 
@@ -121,4 +121,4 @@ panel.post("end");
 
 ## 从 NXE 2.2 迁移
 
-新代码优先使用 `xmoonb` 命名空间、`XMOONB_MOD` 和 `.xmb.dll`。为保持 ABI 2，底层保留 `nxe_query_v2`、`nx_host_v2_*`、`nxe.game` 和旧头文件。加载器也识别 `.nxmod.dll`。同 ID 的两种文件同时存在会跳过两者，移走其中一个即可。旧插件如完全依赖 2.2 的服务，可先在测试目录中验证。不要同时安装旧版和新版的 `tools.explorer`。旧版代理、Python 单文件插件和 BepInEx 托管插件不能直接作为本版 DLL 使用。
+新代码优先使用 `xmoonb` 命名空间、`XMOONB_MOD` 和 `.xmb.dll`。为保持 ABI 2，底层保留 `nxe_query_v2`、`nx_host_v2_*`、`nxe.game` 和旧头文件。加载器也识别 `.nxmod.dll`。同 ID 的多个文件会全部跳过，保留一个即可。旧版代理、Python 单文件插件和 BepInEx 托管插件不能直接作为本版 DLL 使用。

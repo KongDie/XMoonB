@@ -44,6 +44,25 @@ bool safeEntry(const fs::path& p) {
     return !fs::is_symlink(fs::symlink_status(p));
 #endif
 }
+#ifdef _WIN32
+// Plain DLLs may be dependencies. Inspect only the opt-in resource as data:
+// neither DllMain nor imported libraries run during discovery.
+bool markedPlugin(const fs::path& file,const string& id) {
+    if(!idOK(id) || !safeEntry(file) || !fs::is_regular_file(fs::symlink_status(file))) return false;
+    HMODULE image=LoadLibraryExW(file.c_str(),nullptr,
+        LOAD_LIBRARY_AS_IMAGE_RESOURCE | LOAD_LIBRARY_AS_DATAFILE_EXCLUSIVE);
+    if(!image) return false;
+    auto resource=FindResourceW(image,L"XMOONB_ABI2",MAKEINTRESOURCEW(10));
+    bool matches=false;
+    if(resource && SizeofResource(image,resource)==id.size()) {
+        auto block=LoadResource(image,resource);
+        auto data=block?LockResource(block):nullptr;
+        matches=data && std::memcmp(data,id.data(),id.size())==0;
+    }
+    FreeLibrary(image);
+    return matches;
+}
+#endif
 void ensure(const fs::path& dir) {
     if(!fs::exists(fs::symlink_status(dir))) fs::create_directory(dir);
     if(!safeEntry(dir) || !fs::is_directory(dir)) throw runtime_error("invalid directory: "+dir.u8string());
@@ -367,7 +386,7 @@ struct Runtime::Impl {
             }
         }
         const string plainSuffix=".dll";
-        if(!plain.empty()) extensions.push_back(&plainSuffix);
+        extensions.push_back(&plainSuffix);
 #endif
         for(auto& e:fs::directory_iterator(root/"plugin")) {
             auto file=e.path().filename().u8string();
@@ -380,7 +399,10 @@ struct Runtime::Impl {
                 if(normalized.size()<=ext->size() || normalized.compare(normalized.size()-ext->size(),ext->size(),*ext)) continue;
                 auto id=file.substr(0,file.size()-ext->size());
 #ifdef _WIN32
-                if(ext==&plainSuffix && !plain.count(id)) break;
+                if(ext==&plainSuffix) {
+                    id=normalized.substr(0,normalized.size()-ext->size());
+                    if(!plain.count(id) && !markedPlugin(e.path(),id)) break;
+                }
 #endif
                 if(!idOK(id)) {write("core","ignored filename "+file);break;}
                 if(++count>256) throw runtime_error("too many modules");

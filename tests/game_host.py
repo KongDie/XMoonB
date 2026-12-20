@@ -12,7 +12,7 @@ def check(value):
 with Host(sys.argv[1],logger=log.append) as host:
     orchard=Orchard()
     orchard.attach(host)
-    host.start(disabled=["tools.explorer"])
+    host.start()
     gc.collect()
     def command(line):
         check(host.execute("fruit "+line))

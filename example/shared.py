@@ -63,9 +63,8 @@ def run(directory, interactive=False):
         host.start()
         host.publish("host.started", "shared")
         if interactive:
-            print("Commands: objects, children scene, inspect scene/marker, state, reset, quit")
-            print("Try: edit scene/marker position 5 2 1")
-            print("Then: demo.move scene/marker")
+            print("Commands: state, reset, quit")
+            print("Try: demo.move scene/marker")
             last = time.monotonic()
             for line in sys.stdin:
                 line = line.strip()
@@ -84,8 +83,8 @@ def run(directory, interactive=False):
                 elif line and not host.execute(line):
                     print("Unknown command:",line)
         else:
-            for cmd in ("objects", "edit scene/marker position 5 2 1",
-                        "demo.move scene/marker", "inspect scene/marker"):
+            node.set("position",(5,2,1))
+            for cmd in ("demo.move scene/marker",):
                 print(">", cmd, flush=True)
                 if not host.execute(cmd):
                     raise RuntimeError("Missing command. Build shared --demo and check the mod log.")

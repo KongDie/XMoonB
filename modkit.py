@@ -113,9 +113,6 @@ def runtime(out):
     print("Embedded library:",out/RUNTIME)
 
 
-BUILTINS=("tools.explorer","tools.inspector","tools.schema","tools.log","tools.console","tools.plugins")
-
-
 def native(out):
     # Link the host to the public import library. Mods themselves don't link it.
     extra = ([str(out/"XMoonB.Runtime.lib")] if WIN else
@@ -125,8 +122,7 @@ def native(out):
 
 def shared(out, demo):
     runtime(out)
-    for name in BUILTINS:
-        mod(ROOT / "mods" / (name+".cpp"), out)
+    (out/"plugin").mkdir(exist_ok=True)
     if demo:
         with tempfile.TemporaryDirectory(dir=out) as folder:
             source = Path(folder)/"demo.move.cpp"
@@ -177,12 +173,11 @@ def neox(out):
         root.mkdir(parents=True)
         neox_loader(stage)
         shutil.copy2(ROOT/"neox/loader.ini", root)
-        for name in BUILTINS:
-            mod(ROOT/"mods"/(name+".cpp"),root)
         shutil.copy2(ROOT/"neox/README.md",root)
         archive = Path(folder)/target.name
         with zipfile.ZipFile(archive,"w",compression=zipfile.ZIP_DEFLATED) as z:
             add_notices(z, "XMoonB/")
+            z.writestr("XMoonB/plugin/", b"")
             for item in sorted(stage.rglob("*")):
                 if item.is_file():
                     z.write(item,item.relative_to(stage))
@@ -191,7 +186,7 @@ def neox(out):
 
 
 def release(out):
-    """Build only the six bundled DLLs, never collect local plugins or settings."""
+    """Build a clean standalone runtime without any installed plugins."""
     destination = out / "dist"
     destination.mkdir(parents=True, exist_ok=True)
     platform = "win-x64" if WIN else "linux-"+os.uname().machine
@@ -233,7 +228,7 @@ def pack(name, out):
         tmp = Path(staging)/target.name
         with zipfile.ZipFile(tmp, "w", compression=zipfile.ZIP_DEFLATED) as z:
             z.write(file, "plugin/" + file.name)
-            add_notices(z, "licenses/", project=FULL and (name in BUILTINS or name=="neox.hello"))
+            add_notices(z, "licenses/", project=FULL and name=="neox.hello")
         tmp.replace(target)
     print("Packaged", target)
     return target
@@ -255,7 +250,7 @@ def main():
     if FULL:
         sub.add_parser("neox",parents=[base],help="package the NeoX version.dll host for Windows x64")
         sub.add_parser("neox-test",help="exercise version.dll with isolated test hosts")
-        common = sub.add_parser("shared", help="build runtime and object tools only")
+        common = sub.add_parser("shared", help="build the runtime with optional demo")
         common.add_argument("--out", type=Path, default=ROOT/"out-shared")
         common.add_argument("--demo", action="store_true", help="also build the standalone move mod")
         sub.add_parser("release", parents=[base], help="build a clean redistributable runtime ZIP")

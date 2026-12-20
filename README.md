@@ -2,11 +2,17 @@
 
 **面向 NeoX 的原生 DLL 模组框架** · Windows x64 · C/C++ ABI 2 · MIT
 
-[下载 3.0 预览版](https://github.com/KongDie/XMoonB/releases/tag/v3.0.0-preview.1) · [安装与排错](neox/README.md) · [SDK 文档](SDK.md) · [示例模组](samples/neox.hello.cpp)
+[下载 3.0 预览版](https://github.com/KongDie/XMoonB/releases/tag/v3.0.0-preview.2) · [安装与排错](neox/README.md) · [SDK 文档](SDK.md) · [示例模组](samples/neox.hello.cpp)
 
 XMoonB 在引擎就绪后加载模组，按依赖顺序初始化，并在运行期间分发更新、事件和命令。你可以用一份 C++ 源码编写模组，在独立宿主中测试，再把编译好的 DLL 安装到支持它的游戏里。
 
 > **兼容范围**　NeoX 启动包要求 Windows x64 宿主允许本地模组并实际加载同目录的 `version.dll`。预览版已通过模拟引擎和本机 CPython 测试，尚未验证具体游戏版本。只在获准使用模组的环境中加载可信 DLL。
+
+## 推荐工具 · [NeoX Explorer](https://github.com/KongDie/Neox-Explorer)
+
+需要 **F7 对象查看器** 时，可选装 [NeoX Explorer 单 DLL 版](https://github.com/KongDie/Neox-Explorer/releases/tag/v1.0.0)。它将对象树、检查器、接口、日志、控制台和插件管理集成在 `NeoxExplorer.dll` 中。下载后放入 `XMoonB/plugin/`，在宿主处于前台时按 F7 打开独立窗口。未安装此插件时，框架不绑定 F7。
+
+**从 Preview 1 升级**　先关闭程序，备份配置并更新框架的 `version.dll`。按照[迁移说明](https://github.com/KongDie/Neox-Explorer#安装与升级)将旧版六个 `tools.*.xmb.dll` 移出插件目录。解压新版不会自动删除旧文件。其他模组请保留。
 
 ## 下载和安装
 
@@ -14,14 +20,14 @@ XMoonB 在引擎就绪后加载模组，按依赖顺序初始化，并在运行�
 
 | 文件 | 用途 |
 | --- | --- |
-| [XMoonB-NeoX-win-x64.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/XMoonB-NeoX-win-x64.zip) | 运行包，含启动 DLL、配置和六个工具插件 |
-| [neox.hello.xmb.dll.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/neox.hello.xmb.dll.zip) | 可选示例，通过日志验证加载和更新 |
-| [XMoonB-NeoX-source.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/XMoonB-NeoX-source.zip) | 完整源码、SDK、模板和测试 |
-| [SHA256SUMS.txt](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/SHA256SUMS.txt) | 三个压缩包的 SHA-256 校验值 |
+| [XMoonB-NeoX-win-x64.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/XMoonB-NeoX-win-x64.zip) | 核心运行包，包含启动 DLL、配置和空插件目录 |
+| [neox.hello.xmb.dll.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/neox.hello.xmb.dll.zip) | 可选示例，通过日志验证加载和更新 |
+| [XMoonB-NeoX-source.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/XMoonB-NeoX-source.zip) | 完整源码、SDK、模板和测试 |
+| [SHA256SUMS.txt](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/SHA256SUMS.txt) | 三个压缩包的 SHA-256 校验值 |
 
 1. 关闭游戏，将运行包解压至**游戏主程序所在目录**。如果已有同名 DLL，请先确认其用途并做好备份。不要覆盖 Windows 系统文件。
 2. 将示例包解压到 `XMoonB\` 目录，或将可信的 `*.xmb.dll` 放入 `XMoonB\plugin\`。目录结构如下。
-3. 启动游戏，打开 `XMoonB\LogOutput.log`。默认六个工具都加载后会显示 `[boot] ready 6/6`。添加示例后应为 `7/7`，并出现 `[neox.hello] first update`。
+3. 启动游戏，打开 `XMoonB\LogOutput.log`。空框架显示 `[boot] ready 0/0`。只添加示例后应为 `1/1`，并出现 `[neox.hello] first update`。
 
 ```text
 Game.exe
@@ -30,7 +36,7 @@ XMoonB/
 ├── loader.ini
 ├── plugin/
 │   ├── neox.hello.xmb.dll     可选
-│   └── tools.*.xmb.dll
+│   └── studio.hello.xmb.dll   其他模组
 ├── config/                    首次启动生成
 └── LogOutput.log
 ```
@@ -41,8 +47,8 @@ XMoonB/
 
 - **引擎检测**　默认检查 `neox_engine.dll` 等候选名。可通过 `EngineModules` 指定名称，用 `Executable` 限定主程序。遇到启动超时，先查看[配置和诊断表](neox/README.md)。
 - **线程**　`Python=auto` 优先使用解释器主线程。开始加载模组前，若解释器不可用，可回退到原生工作线程。依赖 Python 主线程时使用 `Python=required`，纯原生独立模组可选 `off`。工作线程不能直接调用限定游戏主线程的接口。
-- **插件格式**　支持 `<id>.xmb.dll`、兼容的 `<id>.nxmod.dll` 及在 `config/plain-dll.txt` 中按 ID 登记的 `<id>.dll`。都需要导出 `nxe_query_v2`。BepInEx 的 C# 托管插件需要移植。
-- **游戏对象**　默认节点 `neox` 提供引擎名和调度信息。角色、场景与游戏方法需要对应游戏的适配器。框架没有自动显示的游戏内窗口。桌面查看器和 Python 调试控制台由独立示例宿主提供。
+- **插件格式**　支持 `<id>.xmb.dll`、兼容的 `<id>.nxmod.dll` 及带 `XMOONB_ABI2` 资源标记或在 `config/plain-dll.txt` 中登记的 `<id>.dll`。都需要导出 `nxe_query_v2`。BepInEx 的 C# 托管插件需要移植。
+- **游戏对象**　默认节点 `neox` 提供引擎名和调度信息。角色、场景与游戏方法需要对应游戏的适配器。框架没有自动显示的游戏内窗口。独立桌面示例支持自定义模组面板。
 
 ## 编写第一个模组
 
@@ -75,14 +81,16 @@ XMOONB_MOD(Hello, "studio.hello", "Hello", "1.0.0", "")
 
 ## 在独立宿主中试用
 
-无需游戏即可在示例场景中测试插件。运行 `build.cmd build`，再启动 `out\XMoonB.exe`。依次输入下列命令，观察标记点的 X 坐标从 3.5 变为 4.5。
+无需游戏即可在示例场景中测试插件。在源码根目录构建一个演示模组并载入独立宿主。
 
-```text
-inspect scene/marker
-invoke scene/marker moveBy 1 0 0
-inspect scene/marker
-quit
+```bat
+build.cmd build
+build.cmd new studio.move --game
+build.cmd mod mods\studio.move.cpp
+out\XMoonB.exe
 ```
+
+在终端中输入两次 `studio.move scene/marker`，可以观察标记点的 X 坐标依次从 3.5 变为 4.5 和 5.5。输入 `help` 查看当前命令，输入 `quit` 退出。
 
 | 入口 | 用途 |
 | --- | --- |
@@ -91,7 +99,7 @@ quit
 | `start.cmd` | 启动可选 PyQt5 桌面，需先执行 `python -m pip install -r requirements-gui.txt` |
 | `python3 modkit.py build` | 在 Linux 编译独立宿主和 `.xmb.so` 模组 |
 
-六个工具插件提供对象树、检查器、接口清单、日志、控制台和插件管理。可执行的命令取决于当前宿主及已加载插件，详见[命令速查](XMoonB-AI-Guide.md)。
+程序只加载你安装的插件。更多开发指引见 [模组指南](XMoonB-AI-Guide.md)。
 
 ## 构建与测试 NeoX 启动包
 

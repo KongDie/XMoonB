@@ -63,7 +63,7 @@ def child(game, case):
         time.sleep(.45)
         assert lib.XMoonB_Status()==1
     if case=="bundle":
-        assert lib.XMoonB_PostCommand(b"inspect neox")==1
+        assert lib.XMoonB_PostCommand(b"help")==1
         time.sleep(.20)
     assert lib.XMoonB_PostCommand(b"neox.hello" if case=="bundle" else b"hello")==1
     time.sleep(.12)
@@ -98,7 +98,7 @@ def run(release=False):
                 expected={"version.dll","XMoonB/README.md","XMoonB/loader.ini","XMoonB/LICENSE"}
                 if not mk.MSVC:
                     expected.add("XMoonB/COPYING.MinGW-w64-runtime.txt")
-                expected.update("XMoonB/plugin/"+name+mk.SUFFIX for name in mk.BUILTINS)
+                expected.add("XMoonB/plugin/")
                 assert set(z.namelist())==expected and len(z.namelist())==len(expected)
                 assert z.testzip() is None
                 z.extractall(game)
@@ -116,10 +116,9 @@ def run(release=False):
             logpath=root/"LogOutput.log"
             subprocess.run([game/"host.exe"],cwd=unrelated,check=True,timeout=15)
             log=logpath.read_text(encoding="utf-8")
-            assert "[boot] ready 6/6" in log and "[boot] stopped" in log,log
-            for name in mk.BUILTINS:
-                assert f"[plugin] {name} 3.0.0 active" in log,log
-            print("PASS NeoX packaged defaults and six tools",flush=True)
+            assert "[boot] ready 0/0" in log and "[boot] stopped" in log,log
+            assert not list(plugin.iterdir())
+            print("PASS NeoX clean runtime with zero bundled mods",flush=True)
             with zipfile.ZipFile(dist/"neox.hello.xmb.dll.zip") as z:
                 expected=["plugin/neox.hello.xmb.dll","licenses/LICENSE"]
                 if not mk.MSVC:
@@ -129,8 +128,8 @@ def run(release=False):
                 z.extractall(root)
             subprocess.run([sys.executable,"-B",__file__,game,"bundle"],cwd=unrelated,check=True,timeout=15)
             log=logpath.read_text(encoding="utf-8")
-            for key in ("ready 7/7","[neox.hello] ready: neox_engine.dll","[neox.hello] first update",
-                        "[neox.hello] neox_engine.dll / worker","[neox.hello] unloaded","[tools.inspector] engine ="):
+            for key in ("ready 1/1","[neox.hello] ready: neox_engine.dll","[neox.hello] first update",
+                        "[neox.hello] neox_engine.dll / worker","[neox.hello] unloaded","log the active NeoX host"):
                 assert key in log,(key,log)
             print(log,flush=True)
             print("PASS NeoX packaged demo and commands",flush=True)

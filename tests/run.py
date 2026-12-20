@@ -62,20 +62,18 @@ with TemporaryDirectory(prefix="xmoonb tests ",dir=ROOT) as tmp:
     ok("vanilla skips discovery",not plugin.exists() and not config.exists())
     run("--check")
     ok("first run creates directories next to executable",plugin.is_dir() and config.is_dir() and not (other/"plugin").exists())
-    for name in ("orchard.trade","orchard.cherry","tools.explorer","tools.inspector"):
+    for name in ("orchard.trade","orchard.cherry"):
         mk.mod(ROOT/"mods"/(name+".cpp"),out)
     script="harvest apple\nharvest cherry\nobjects\ninspect cherry\nstatus\nquit\n"
     expect("vanilla ignores installed DLLs",run("--vanilla",lines=script),
            "harvest apple +5","unknown crop: cherry","unknown command: objects")
-    expect("no inspector nor object API",run("--disable","tools.explorer","--disable","tools.inspector","--no-object-api",lines=script),
+    expect("no optional object API",run("--no-object-api",lines=script),
            "harvest apple +10","harvest cherry +14","unknown command: objects","wallet=24 apple=10 cherry=14")
     log=run(lines=script)
-    expect("explorer is just another module",log,"farm / cherry (Fruit)","price = 14","sold = 1","wallet=24 apple=10 cherry=14")
+    expect("no built-in viewer",log,"unknown command: objects","unknown command: inspect cherry","wallet=24 apple=10 cherry=14")
     ok("reverse unload undoes catalog edits",log.strip().endswith("after unload: wallet=24 apple=5"))
-    expect("viewer failure leaves gameplay active",run("--no-object-api","--no-game-api","--check",code=2),
-           "missing service nxe.objects","orchard.cherry 1.0.0 active")
-    expect("Explorer consumes the game service without the legacy service",
-           run("--no-object-api",lines="inspect farm/apple\n"),"price = 10","call int64 quote(int64)")
+    expect("gameplay modules work without optional services",run("--no-object-api","--no-game-api","--check"),
+           "orchard.cherry 1.0.0 active")
     expect("disabled provider blocks consumer",run("--disable","orchard.trade","--check",code=2),
            "blocked by orchard.trade","wallet=0 apple=5")
     expect("configuration and cross-mod events",run(lines="rate 3\nstatus\nrate 99\nstatus\nquit\n"),
@@ -104,12 +102,12 @@ with TemporaryDirectory(prefix="xmoonb tests ",dir=ROOT) as tmp:
             ok("standalone package "+mid,z.namelist()==[member] and z.testzip() is None)
             (out/member).write_bytes(z.read(member))
     expect("C++ template and C11 plugin",run(lines="hello\nping\nquit\n"),"Hello, host!","Hello, updates=1","pong","Goodbye")
-    day="harvest apple\nharvest cherry\nharvest apple\nharvest apple\nnextday\nharvest cherry\ninspect farm\nquit\n"
+    day="harvest apple\nharvest cherry\nharvest apple\nharvest apple\nnextday\nharvest cherry\nstatus\nquit\n"
     log=run(lines=day)
     expect("new rule can modify and cancel a transaction",log,
-           "harvest apple +13","harvest cancelled","harvest cherry +17 wallet=54","wallet = 54")
+           "harvest apple +13","harvest cancelled","harvest cherry +17 wallet=54","wallet=54")
     ok("game binary unchanged by community builds",app.read_bytes()==original)
-    expect("standalone rule without any other mods",run("--disable","tools.explorer","--disable","tools.inspector","--disable","orchard.trade",
+    expect("standalone rule without any other mods",run("--disable","orchard.trade",
            "--disable","orchard.cherry","--disable","my.hello","--disable","community.ping","--no-object-api",
            lines="harvest apple\n"),"harvest apple +8 wallet=8")
     # Windows keeps a loaded ctypes DLL open for the process lifetime.
@@ -140,29 +138,27 @@ with Host(sys.argv[1]) as host:
     sdk("mod","samples/orchard.live.cpp")
     binary="orchard.live"+mk.SUFFIX
     shutil.copy2(kit/"out/plugin"/binary,plugin)
-    flags=("--disable","tools.explorer","--no-object-api")
+    flags=("--no-object-api",)
     output=run(*flags,lines="fruit select apple\nfruit price 23\nfruit move 5 -2 1\nfruit quote 3\nharvest apple\nfruit show\nfruit active 0\nharvest apple\nquit\n")
     expect("live access without Explorer",output,"quote=69","harvest apple +23 wallet=23",
            "price=23 sold=1 active=1 pos=5,-2,1","inactive crop: apple")
-    output=run(lines="fruit select apple\nfruit price 23\ninspect apple\nrate 4\nfruit show\nquit\n")
-    expect("same state for game, other mods and independent viewer",output,"price = 23","price=20 sold=0")
+    output=run(lines="fruit select apple\nfruit price 23\nfruit show\nrate 4\nfruit show\nquit\n")
+    expect("same state for game and independent mods",output,"price=23","price=20 sold=0")
     output=run(*flags,lines="fruit create pear 24\nfruit select pear\nfruit remove pear\nfruit create pear 17\nfruit price 33\nfruit select pear\nfruit price 1001\nreload\nfruit move 1 2 3\nfruit select pear\nquit\n")
     ok("destroy and reload both invalidate old handles",output.count("stale object")==2)
     expect("rejected writes preserve replacement object",output,"rejected by host","price=17 sold=0 active=1 pos=0,0,0")
     output=run("--no-game-api",lines="fruit list\nobjects\nstatus\n")
-    expect("independent opt-out of live API",output,"Game API unavailable","unknown command: fruit list","farm / apple")
+    expect("independent opt-out of live API",output,"Game API unavailable","unknown command: fruit list","unknown command: objects")
     settings.unlink()
     result=subprocess.run([sys.executable,str(ROOT/"tests/game_host.py"),str(out)],text=True,
                           capture_output=True,timeout=30,errors="replace")
     expect("identical binary on Python instance",result.stdout+result.stderr,"Python binding checks passed")
     ok("independent game module leaves host binary unchanged",result.returncode==0 and app.read_bytes()==original)
-    mk.mod(ROOT/"mods/tools.schema.cpp",out)
     sdk("new","test.nudge","--game")
     sdk("mod","mods/test.nudge.cpp")
     shutil.copy2(kit/"out/plugin"/("test.nudge"+mk.SUFFIX),plugin)
-    output=run(*flags,lines="gameapi farm/apple\ntest.nudge farm/apple\nfruit select apple\n")
-    expect("discover contract and run author template",output,"get/set int64 price","call Vec3 moveBy(Vec3)",
-           "get int64 sold","x=0.000000 -> 1.000000","pos=1,0,0")
+    output=run(*flags,lines="test.nudge farm/apple\nfruit select apple\n")
+    expect("run author template",output,"x=0.000000 -> 1.000000","pos=1,0,0")
     shared=subprocess.run([sys.executable,"-B",str(ROOT/"tests/shared.py"),str(out)],
                           text=True,capture_output=True,timeout=45,errors="replace")
     if shared.returncode:
@@ -172,12 +168,6 @@ with Host(sys.argv[1]) as host:
     (boot/"plugin").mkdir(parents=True)
     (boot/".test-only").touch()
     shutil.copy2(out/mk.RUNTIME,boot)
-    for name in mk.BUILTINS:
-        file=plugin/(name+mk.SUFFIX)
-        if file.is_file():
-            shutil.copy2(file,boot/"plugin")
-        else:
-            mk.mod(ROOT/"mods"/(name+".cpp"),boot)
     for key,style in (("demo.move","--game"),("demo.panel","--panel")):
         sdk("new",key,style)
         sdk("mod","mods/"+key+".cpp")
@@ -185,16 +175,16 @@ with Host(sys.argv[1]) as host:
     if mk.WIN:
         shutil.copy2(out/"XMoonB.Runtime.lib",boot)
     mk.native(boot)
-    native=subprocess.run([str(boot/mk.NATIVE)],input="demo.move scene/marker\ninspect scene/marker\nquit\n",
+    native=subprocess.run([str(boot/mk.NATIVE)],input="demo.move scene/marker\ndemo.move scene/marker\nquit\n",
                           text=True,capture_output=True,cwd=other,timeout=20,check=True)
     expect("native launcher calls the same plugin on a C++ object", native.stdout,
-           "x=3.500000 -> 4.500000","position = 4.5,1,-2","moves = 1")
+           "x=3.500000 -> 4.500000","x=4.500000 -> 5.500000")
     disabled=boot/"config"/"disabled.txt"
-    disabled.write_text("tools.explorer\n",encoding="utf-8")
+    disabled.write_text("demo.move\n",encoding="utf-8")
     native=subprocess.run([str(boot/mk.NATIVE),"--check"],text=True,capture_output=True,
                           cwd=other,timeout=20,check=True)
     expect("native launcher reads desktop settings",native.stdout,
-           "tools.explorer  disabled","tools.inspector 3.0.0 active")
+           "demo.move  disabled","demo.panel 1.0.0 active")
     disabled.unlink()
     bootrun=subprocess.run([sys.executable,"-B",str(ROOT/"tests/bootstrap.py"),str(boot)],
                           text=True,capture_output=True,timeout=45,errors="replace")
@@ -203,7 +193,6 @@ with Host(sys.argv[1]) as host:
     print(bootrun.stdout,flush=True)
     passed+=int(bootrun.stdout.split()[-1])
     (plugin/("test.nudge"+mk.SUFFIX)).unlink()
-    (plugin/("tools.schema"+mk.SUFFIX)).unlink()
     (plugin/binary).unlink()
     fixture("bad.missing","absent@1.0.0")
     fixture("cycle.left","cycle.right@1.0.0")
@@ -227,7 +216,7 @@ with Host(sys.argv[1]) as host:
             extra='void onEvent(nxe::Context& c,const std::string&,const std::string&,const std::string&) override {c.emit("try.loop");}')
     fake=plugin/("broken.file"+mk.SUFFIX)
     fake.write_bytes(b"not a library")
-    shutil.copyfile(plugin/("tools.explorer"+mk.SUFFIX),plugin/("file.mismatch"+mk.SUFFIX))
+    shutil.copyfile(plugin/("orchard.cherry"+mk.SUFFIX),plugin/("file.mismatch"+mk.SUFFIX))
     log=run("--check",code=2)
     expect("missing, cycles and numeric version checks",log,"missing absent",
            "cycle.left 1.0.0 dependency cycle","cycle.right 1.0.0 dependency cycle",
