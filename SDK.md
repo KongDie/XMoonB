@@ -1,4 +1,4 @@
-# XMoonB 3.0 Preview 开发接口
+# XMoonB 3.0 Preview 1 开发接口
 
 ## 使用独立 SDK
 
@@ -25,7 +25,7 @@ build.cmd pack studio.move
 
 `build.cmd neox` 使用同一运行库源码生成自包含的 `version.dll`。模组仍通过 `XMOONB_MOD` 注册，参见 `samples/neox.hello.cpp`。只有已绑定的对象可用。内置 `neox` 节点公开引擎名、Python 就绪状态、是否在解释器线程执行和回调线程 ID。所有回调保持在同一线程上。原生回退模式使用独立线程，只能执行线程安全的操作。需要解释器主线程时设置 `Python=required`。场景示例中的路径不会自动出现在游戏内。
 
-Windows 版从 Preview 2 起支持自声明的单 DLL 模组。用资源编译器将 `XMOONB_ABI2 RCDATA { "studio.move" }` 编入 `Studio.Move.dll`。资源是小写 ASCII ID 原始字节，末尾不加 NUL。文件主名按 ASCII 小写匹配，描述符 ID 必须完全一致。加载器先按数据映像读取资源，禁用和重名检查通过后才正常载入 DLL。亦可通过 `config/plain-dll.txt` 逐行指定普通 DLL 的 ID。既没有资源标记又未登记的普通 DLL 不会作为模组执行。三种文件名共享 ABI、禁用列表和重复检查。详细配置及 C 导出请见 [NeoX 使用说明](neox/README.md)。
+Windows 版支持自声明的单 DLL 模组。用资源编译器将 `XMOONB_ABI2 RCDATA { "studio.move" }` 编入 `Studio.Move.dll`。资源是小写 ASCII ID 原始字节，末尾不加 NUL。文件主名按 ASCII 小写匹配，描述符 ID 必须完全一致。加载器先按数据映像读取资源，禁用和重名检查通过后才正常载入 DLL。亦可通过 `config/plain-dll.txt` 逐行指定普通 DLL 的 ID。既没有资源标记又未登记的普通 DLL 不会作为模组执行。三种文件名共享 ABI、禁用列表和重复检查。详细配置及 C 导出请见 [NeoX 使用说明](neox/README.md)。
 
 ## 模组操作对象
 

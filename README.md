@@ -2,7 +2,7 @@
 
 **面向 NeoX 的原生 DLL 模组框架** · Windows x64 · C/C++ ABI 2 · MIT
 
-[下载 3.0 预览版](https://github.com/KongDie/XMoonB/releases/tag/v3.0.0-preview.2) · [安装与排错](neox/README.md) · [SDK 文档](SDK.md) · [示例模组](samples/neox.hello.cpp)
+[下载 3.0 Preview 1](https://github.com/KongDie/XMoonB/releases/tag/v3.0.0-preview.1) · [安装与排错](neox/README.md) · [SDK 文档](SDK.md) · [示例模组](samples/neox.hello.cpp)
 
 XMoonB 在引擎就绪后加载模组，按依赖顺序初始化，并在运行期间分发更新、事件和命令。你可以用一份 C++ 源码编写模组，在独立宿主中测试，再把编译好的 DLL 安装到支持它的游戏里。
 
@@ -10,11 +10,11 @@ XMoonB 在引擎就绪后加载模组，按依赖顺序初始化，并在运行�
 
 ## 推荐工具 · [NeoX Explorer](https://github.com/KongDie/Neox-Explorer)
 
-需要在游戏画面中调试时，可选装 [NeoX Explorer 1.2.0](https://github.com/KongDie/Neox-Explorer/releases/tag/v1.2.0)。将 `NeoxExplorer.dll` 放入 `XMoonB/plugin/`，用 **F7** 或 **Insert** 切换原版 ImGui 面板。插件内置对象树、检查器、Python 控制台、Watch、日志和原版 Python 核心。框架安装包不含调试器，未安装插件时不会绑定 F7。
+需要在游戏画面中调试时，可选装 [NeoX Explorer 1.0.0](https://github.com/KongDie/Neox-Explorer/releases/tag/v1.0.0)。将 `NeoxExplorer.dll` 放入 `XMoonB/plugin/`，用 **F7** 或 **Insert** 切换原版 ImGui 面板。插件内置对象树、检查器、Python 控制台、Watch、日志和原版 Python 核心。框架安装包不含调试器，未安装插件时不会绑定 F7。
 
 调试器需要 Direct3D 11 和相应的 NeoX Python 模块，详见[兼容范围](https://github.com/KongDie/Neox-Explorer#兼容范围)。仅在允许调试的环境中运行可信脚本。
 
-**从 Preview 1 升级**　先关闭程序，备份配置并更新框架的 `version.dll`。按照[迁移说明](https://github.com/KongDie/Neox-Explorer#安装与升级)将旧版六个 `tools.*.xmb.dll` 移出插件目录。解压新版不会自动删除旧文件。其他模组请保留。
+**从旧整合包升级**　先关闭程序，备份配置并更新框架的 `version.dll`。按照[迁移说明](https://github.com/KongDie/Neox-Explorer#安装与升级)将旧版六个 `tools.*.xmb.dll` 移出插件目录。解压新版不会自动删除旧文件。其他模组请保留。
 
 ## 下载和安装
 
@@ -22,10 +22,10 @@ XMoonB 在引擎就绪后加载模组，按依赖顺序初始化，并在运行�
 
 | 文件 | 用途 |
 | --- | --- |
-| [XMoonB-NeoX-win-x64.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/XMoonB-NeoX-win-x64.zip) | 核心运行包，包含启动 DLL、配置和空插件目录 |
-| [neox.hello.xmb.dll.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/neox.hello.xmb.dll.zip) | 可选示例，通过日志验证加载和更新 |
-| [XMoonB-NeoX-source.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/XMoonB-NeoX-source.zip) | 完整源码、SDK、模板和测试 |
-| [SHA256SUMS.txt](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.2/SHA256SUMS.txt) | 三个压缩包的 SHA-256 校验值 |
+| [XMoonB-NeoX-win-x64.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/XMoonB-NeoX-win-x64.zip) | 核心运行包，包含启动 DLL、配置和空插件目录 |
+| [neox.hello.xmb.dll.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/neox.hello.xmb.dll.zip) | 可选示例，通过日志验证加载和更新 |
+| [XMoonB-NeoX-source.zip](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/XMoonB-NeoX-source.zip) | 完整源码、SDK、模板和测试 |
+| [SHA256SUMS.txt](https://github.com/KongDie/XMoonB/releases/download/v3.0.0-preview.1/SHA256SUMS.txt) | 三个压缩包的 SHA-256 校验值 |
 
 1. 关闭游戏，将运行包解压至**游戏主程序所在目录**。如果已有同名 DLL，请先确认其用途并做好备份。不要覆盖 Windows 系统文件。
 2. 将示例包解压到 `XMoonB\` 目录，或将可信的 `*.xmb.dll` 放入 `XMoonB\plugin\`。目录结构如下。

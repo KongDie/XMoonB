@@ -1,4 +1,4 @@
-# XMoonB 3.0 Preview · NeoX 启动包
+# XMoonB 3.0 Preview 1 · NeoX 启动包
 
 适用于允许本地原生模组的 Windows x64 NeoX 宿主。运行包内置 XMoonB 运行库，默认不安装任何模组。游戏使用自己的解释器，纯原生模式无需 Python。无需安装 Visual Studio。
 

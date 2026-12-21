@@ -63,7 +63,7 @@ struct Session {
         if(attr==INVALID_FILE_ATTRIBUTES || (attr&FILE_ATTRIBUTE_REPARSE_POINT) || !cfg.enabled()) return false;
         const auto path=root/L"LogOutput.log";
         if(!fs::is_symlink(fs::symlink_status(path))) log.open(path,std::ios::trunc);
-        write("[boot] XMoonB 3.0 NeoX x64 | "+moduleFile(nullptr).filename().u8string());
+        write("[boot] XMoonB 3.0 Preview 1 NeoX x64 | "+moduleFile(nullptr).filename().u8string());
         cfg.read();
         auto deadline=Clock::now()+Millis(cfg.timeout);
         auto detected=deadline;
