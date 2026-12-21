@@ -10,7 +10,9 @@ XMoonB 在引擎就绪后加载模组，按依赖顺序初始化，并在运行�
 
 ## 推荐工具 · [NeoX Explorer](https://github.com/KongDie/Neox-Explorer)
 
-需要 **F7 对象查看器** 时，可选装 [NeoX Explorer 单 DLL 版](https://github.com/KongDie/Neox-Explorer/releases/tag/v1.0.0)。它将对象树、检查器、接口、日志、控制台和插件管理集成在 `NeoxExplorer.dll` 中。下载后放入 `XMoonB/plugin/`，在宿主处于前台时按 F7 打开独立窗口。未安装此插件时，框架不绑定 F7。
+需要在游戏画面中调试时，可选装 [NeoX Explorer 1.2.0](https://github.com/KongDie/Neox-Explorer/releases/tag/v1.2.0)。将 `NeoxExplorer.dll` 放入 `XMoonB/plugin/`，用 **F7** 或 **Insert** 切换原版 ImGui 面板。插件内置对象树、检查器、Python 控制台、Watch、日志和原版 Python 核心。框架安装包不含调试器，未安装插件时不会绑定 F7。
+
+调试器需要 Direct3D 11 和相应的 NeoX Python 模块，详见[兼容范围](https://github.com/KongDie/Neox-Explorer#兼容范围)。仅在允许调试的环境中运行可信脚本。
 
 **从 Preview 1 升级**　先关闭程序，备份配置并更新框架的 `version.dll`。按照[迁移说明](https://github.com/KongDie/Neox-Explorer#安装与升级)将旧版六个 `tools.*.xmb.dll` 移出插件目录。解压新版不会自动删除旧文件。其他模组请保留。
 
